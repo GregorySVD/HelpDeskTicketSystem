@@ -193,24 +193,4 @@ Notification --> User
 Ticket --> TicketStatus
 Ticket --> TicketPriority
 Comment --> CommentVisibility
-
-
-flowchart TD
-    A[User logs in] --> B{Is user logged in?}
-    B -- No --> A
-    B -- Yes --> C[User creates ticket: title, description, category, priority]
-    C --> D[Initial status is OPEN]
-    D --> E[Ticket is added to global queue]
-    E --> F[Support Agent or Admin reviews queue]
-    F --> G[Ticket is assigned to support agent]
-    G --> H[Support agent analyzes ticket]
-    H --> I{Are additional details required?}
-    I -- Yes --> J[Add public comment and request more information]
-    J --> H
-    I -- No --> K[Support agent updates ticket status]
-    K --> L[System saves ticket status history]
-    L --> M[System sends email notification]
-    M --> N{Is status RESOLVED or CLOSED?}
-    N -- No --> H
-    N -- Yes --> O[User tracks status on dashboard]
-    O --> P[End process]
+```
