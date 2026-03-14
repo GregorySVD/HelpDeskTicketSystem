@@ -1,222 +1,216 @@
-# HelpDeskTicketSystem – Backend
-
-## Opis projektu
-
-HelpDeskTicketSystem to backendowa aplikacja webowa stworzona jako **projekt zaliczeniowy z przedmiotu *****Programowanie Zaawansowane***.\
-System realizuje uproszczony **Help Desk / Ticket System** inspirowany narzędziami typu ServiceNow.
-
-Backend odpowiada za:
-
-- uwierzytelnianie i autoryzację użytkowników
-- zarządzanie ticketami, kategoriami i komentarzami
-- egzekwowanie reguł biznesowych i uprawnień
-- udostępnianie REST API dla oddzielnego frontendu
-
-Projekt został zaprojektowany w celu jednoznacznego zaprezentowania:
-
-- architektury **klient–serwer**
-- wykorzystania **ORM (Django ORM)** oraz relacyjnej bazy danych
-- **systemu ról i uprawnień**
-- zastosowania **wzorca projektowego (Command)**
-- czytelnego podziału odpowiedzialności w kodzie
-
-## 🧱 Architektura
-
-- **Backend**: Django 5 + Django REST Framework
-- **Styl architektoniczny**: Klient–Serwer, architektura warstwowa
-- **Baza danych**: SQLite (wystarczająca dla projektu akademickiego)
-
-### Zastosowane wzorce projektowe
-
-#### ✅ Wzorzec Polecenie (Command Pattern)
-
-W projekcie zastosowano wzorzec **Command** do obsługi zmiany statusu ticketu.
-
-Zamiast modyfikować stan ticketu bezpośrednio w widoku, logika biznesowa została przeniesiona do klasy polecenia:
-
-- `ChangeTicketStatusCommand`
-
-Korzyści:
-
-- rozdzielenie logiki biznesowej od warstwy HTTP
-- łatwa rozbudowa (np. logowanie historii zmian, powiadomienia)
-- uproszczone i czytelne widoki (kontrolery)
-
-Wzorzec **Command** jest kluczowym elementem architektury projektu i spełnia wymagania kursu.
-
----
-
-## 👥 Role użytkowników i uprawnienia
-
-System obsługuje kilka ról użytkowników:
-
-| Rola       | Opis                                                                                  |
-| ---------- | ------------------------------------------------------------------------------------- |
-| USER       | Może tworzyć tickety, przeglądać własne tickety, dodawać publiczne komentarze         |
-| TECHNICIAN | Może przeglądać wszystkie tickety, zmieniać ich status, widzieć komentarze wewnętrzne |
-| ADMIN      | Pełny dostęp, zarządzanie użytkownikami, usuwanie komentarzy                          |
-
-Uprawnienia realizowane są przy użyciu:
-
-- systemu uprawnień Django
-- własnych klas permissions w Django REST Framework
-
----
-
-## 🗃️ Modele i relacje w bazie danych
-
-Główne encje:
-
-- **User** (wbudowany model Django)
-- **Ticket**
-- **Category**
-- **Comment**
-
-Relacje:
-
-- Ticket → User (`created_by`)
-- Ticket → User (`assigned_to`)
-- Ticket → Category
-- Comment → Ticket
-- Comment → User (`author`)
-
----
-
-## ✅ Walidatory biznesowe
-
-Projekt zawiera **walidację logiki biznesowej** na poziomie serializerów:
-
-Przykłady:
-
-- minimalna długość tytułu i opisu ticketu
-- termin (`due_date`) nie może być w przeszłości
-- zamknięty ticket nie może zostać ponownie otwarty
-- walidacja treści komentarzy
-- komentarze wewnętrzne dostępne tylko dla techników i administratorów
-
-## 🚀 Jak uruchomić backend od zera (po `git clone`)
-
-### 1️⃣ Klonowanie repozytorium
-
-```bash
-git clone https://github.com/OverDoxeE/HelpDeskTicketSystem.git
-cd HelpDeskTicketSystem
-```
-
----
-
-### 2️⃣ Utworzenie wirtualnego środowiska
-
-```bash
-python -m venv venv
-```
-
-Aktywacja:
-
-- **Windows (PowerShell)**
-
-```bash
-venv\Scripts\Activate
-```
-
-- **Linux / macOS**
-
-```bash
-source venv/bin/activate
-```
-
----
-
-### 3️⃣ Instalacja zależności
-
-```bash
-pip install -r requirements.txt
-```
-
-> ⚠️ Uwaga: katalog `venv`, plik `db.sqlite3` oraz pliki środowiskowe są ignorowane przez git i muszą zostać utworzone lokalnie.
-
----
-### 4️⃣ Migracje bazy danych
-
-```bash
-python manage.py migrate
-```
-
----
-
-### 5️⃣ Utworzenie superusera (administrator)
-
-```bash
-python manage.py createsuperuser
-```
-
-Konto administratora umożliwia:
-
-- logowanie do panelu Django Admin
-- zarządzanie użytkownikami i rolami
-
----
-
-### 6️⃣ (Opcjonalnie) Dane testowe / seed
-
-Jeśli dostępna jest komenda seedująca dane:
-
-```bash
-python manage.py seed_demo_data
-```
-
-Komenda tworzy przykładowych:
-
-- użytkowników
-- tickety
-- kategorie
-- komentarze
-
----
-
-### 7️⃣ Uruchomienie serwera developerskiego
-
-```bash
-python manage.py runserver
-```
-
-Backend będzie dostępny pod adresem:
-
-```
-http://127.0.0.1:8000/
-```
-
-Endpoint testowy:
-
-```
-GET /api/health/
-```
-
----
-
-## 🔗 Przegląd API (wybrane endpointy)
-
-### Tickety
-
-- `GET /api/tickets/`
-- `POST /api/tickets/`
-- `GET /api/tickets/{id}/`
-- `PATCH /api/tickets/{id}/`
-- `PATCH /api/tickets/{id}/status/`
-
-### Kategorie
-
-- `GET /api/categories/`
-- `POST /api/categories/`
-
-### Komentarze
-
-- `GET /api/tickets/{ticket_id}/comments/`
-- `POST /api/tickets/{ticket_id}/comments/`
-- `DELETE /api/comments/{id}/` *(tylko ADMIN)*
-
-### Statystyki / Dashboard
-
-- `GET /api/tickets/stats/` *(TECHNICIAN / ADMIN)*
-
----
+# HelpDeskTicketSystem — Domain Class Diagram (UML)
+
+Poniżej znajduje się docelowy, **domenowy** diagram klas dla systemu HDTS.
+Diagram celowo pomija klasy implementacyjne i koncentruje się na modelu biznesowym.
+
+## Założenia modelu domenowego
+
+- Aktorzy domenowi: `User`, `Support Agent`, `Administrator` (role realizowane przez RBAC).
+- Diagram przedstawia encje domenowe i ich relacje, bez wzorców implementacyjnych.
+- Trwałość danych: relacyjna baza PostgreSQL.
+
+## Klasy domenowe
+
+### `User`
+Atrybuty:
+- `id : int`
+- `username : string`
+- `email : string`
+- `first_name : string`
+- `last_name : string`
+- `is_staff : bool`
+- `is_superuser : bool`
+
+### `Ticket`
+Atrybuty:
+- `id : int`
+- `title : string`
+- `description : text`
+- `status : TicketStatus`
+- `priority : TicketPriority`
+- `created_at : datetime`
+- `updated_at : datetime`
+- `due_date : date`
+
+### `Category`
+Atrybuty:
+- `id : int`
+- `name : string`
+- `description : text`
+- `created_at : datetime`
+
+### `Comment`
+Atrybuty:
+- `id : int`
+- `message : text`
+- `visibility : CommentVisibility`
+- `created_at : datetime`
+
+### `Attachment`
+Atrybuty:
+- `id : int`
+- `file_name : string`
+- `file_path : string`
+- `uploaded_at : datetime`
+
+### `Notification`
+Atrybuty:
+- `id : int`
+- `type : string`
+- `message : string`
+- `is_read : bool`
+- `created_at : datetime`
+
+### `TicketStatusHistory`
+Atrybuty:
+- `id : int`
+- `old_status : TicketStatus`
+- `new_status : TicketStatus`
+- `changed_at : datetime`
+
+## Enumeracje
+
+### `TicketStatus`
+- `OPEN`
+- `IN_PROGRESS`
+- `RESOLVED`
+- `CLOSED`
+
+### `TicketPriority`
+- `LOW`
+- `MEDIUM`
+- `HIGH`
+- `CRITICAL`
+
+### `CommentVisibility`
+- `PUBLIC`
+- `INTERNAL`
+
+## Diagram klas (Mermaid UML)
+
+```mermaid
+classDiagram
+
+class User {
+  +id: int
+  +username: string
+  +email: string
+  +first_name: string
+  +last_name: string
+  +is_staff: bool
+  +is_superuser: bool
+}
+
+class Ticket {
+  +id: int
+  +title: string
+  +description: text
+  +status: TicketStatus
+  +priority: TicketPriority
+  +created_at: datetime
+  +updated_at: datetime
+  +due_date: date
+}
+
+class Category {
+  +id: int
+  +name: string
+  +description: text
+  +created_at: datetime
+}
+
+class Comment {
+  +id: int
+  +message: text
+  +visibility: CommentVisibility
+  +created_at: datetime
+}
+
+class Attachment {
+  +id: int
+  +file_name: string
+  +file_path: string
+  +uploaded_at: datetime
+}
+
+class Notification {
+  +id: int
+  +type: string
+  +message: string
+  +is_read: bool
+  +created_at: datetime
+}
+
+class TicketStatusHistory {
+  +id: int
+  +old_status: TicketStatus
+  +new_status: TicketStatus
+  +changed_at: datetime
+}
+
+class TicketStatus {
+  <<enumeration>>
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+class TicketPriority {
+  <<enumeration>>
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+class CommentVisibility {
+  <<enumeration>>
+  PUBLIC
+  INTERNAL
+}
+
+User "1" --> "0..*" Ticket : created_by
+User "1" --> "0..*" Ticket : assigned_to
+User "1" --> "0..*" Notification : recipient
+
+Ticket "1" --> "1" Category : category
+Category "1" --> "0..*" Ticket : tickets
+
+Ticket "1" --> "0..*" Comment : comments
+Comment --> Ticket
+Comment --> User : author
+
+Ticket "1" --> "0..*" Attachment : attachments
+Attachment --> Ticket
+
+Ticket "1" --> "0..*" TicketStatusHistory : status_history
+TicketStatusHistory --> Ticket
+TicketStatusHistory --> User : changed_by
+
+Notification --> User
+
+Ticket --> TicketStatus
+Ticket --> TicketPriority
+Comment --> CommentVisibility
+
+
+flowchart TD
+    A[User logs in] --> B{Is user logged in?}
+    B -- No --> A
+    B -- Yes --> C[User creates ticket: title, description, category, priority]
+    C --> D[Initial status is OPEN]
+    D --> E[Ticket is added to global queue]
+    E --> F[Support Agent or Admin reviews queue]
+    F --> G[Ticket is assigned to support agent]
+    G --> H[Support agent analyzes ticket]
+    H --> I{Are additional details required?}
+    I -- Yes --> J[Add public comment and request more information]
+    J --> H
+    I -- No --> K[Support agent updates ticket status]
+    K --> L[System saves ticket status history]
+    L --> M[System sends email notification]
+    M --> N{Is status RESOLVED or CLOSED?}
+    N -- No --> H
+    N -- Yes --> O[User tracks status on dashboard]
+    O --> P[End process]
